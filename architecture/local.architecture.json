@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "title": "One page for a sustained error spike",
+    "output": "local.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "components": [
+    {
+      "id": "xr",
+      "type": "cloud",
+      "label": "Crossplane",
+      "sublabel": "SreSandbox XR"
+    },
+    {
+      "id": "drill",
+      "type": "database",
+      "label": "ConfigMap · drill",
+      "sublabel": "Run ID + scenario"
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "Deployment · sandbox",
+      "sublabel": "Ingestor + evaluator"
+    },
+    {
+      "id": "pub",
+      "type": "messagebus",
+      "label": "Floci GCP · Pub/Sub",
+      "sublabel": "UTC minute buckets"
+    },
+    {
+      "id": "gcs",
+      "type": "database",
+      "label": "Floci GCP · GCS",
+      "sublabel": "Minutes + outbox"
+    },
+    {
+      "id": "dead",
+      "type": "security",
+      "label": "Worker exits",
+      "sublabel": "Saved before ack"
+    },
+    {
+      "id": "alert",
+      "type": "backend",
+      "label": "Reconcile intent",
+      "sublabel": "One page per incident"
+    }
+  ],
+  "connections": [
+    {
+      "id": "edge-1",
+      "from": "xr",
+      "to": "drill",
+      "label": "Recreate",
+      "variant": "default"
+    },
+    {
+      "id": "edge-2",
+      "from": "xr",
+      "to": "app",
+      "label": "Owns",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-3",
+      "from": "drill",
+      "to": "app",
+      "label": "Mount",
+      "variant": "default"
+    },
+    {
+      "id": "edge-4",
+      "from": "app",
+      "to": "pub",
+      "label": "Pull",
+      "variant": "default"
+    },
+    {
+      "id": "edge-5",
+      "from": "app",
+      "to": "gcs",
+      "label": "Create only",
+      "variant": "default"
+    },
+    {
+      "id": "edge-6",
+      "from": "pub",
+      "to": "dead",
+      "label": "Lost ack",
+      "variant": "security"
+    },
+    {
+      "id": "edge-7",
+      "from": "dead",
+      "to": "gcs",
+      "label": "Replay",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-8",
+      "from": "gcs",
+      "to": "alert",
+      "label": "5m + 60m",
+      "variant": "default"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Private kind cluster · gcp-burn-rate",
+      "wraps": [
+        "xr",
+        "drill",
+        "app",
+        "pub",
+        "gcs",
+        "dead",
+        "alert"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One sample per minute",
+      "items": [
+        "Only a durable bucket or quarantine record permits an ack."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Two windows",
+      "items": [
+        "Burn must exceed 14.4 in both complete UTC windows.",
+        "Missing data never closes an open incident."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Recovery",
+      "items": [
+        "Retry a pending page without creating a second intent."
+      ]
+    }
+  ]
+}

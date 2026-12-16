@@ -1,0 +1,8 @@
+{
+  "boundary": "2025-01-01T01:00:00Z",
+  "healthy_service": "healthy",
+  "incident_service": "checkout",
+  "impact": {"total": 100, "errors": 2},
+  "healthy": {"total": 100, "errors": 0},
+  "equality": {"total": 10000, "errors": 144}
+}

@@ -1,0 +1,5 @@
+[
+  "google_storage_bucket.lab",
+  "google_pubsub_topic.lab",
+  "google_pubsub_subscription.lab"
+]

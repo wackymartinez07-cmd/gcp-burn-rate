@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "meta": {
+    "title": "Production design — not deployed",
+    "output": "production.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "components": [
+    {
+      "id": "producer",
+      "type": "frontend",
+      "label": "Regional producers",
+      "sublabel": "Authenticated ingress"
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "Pub/Sub",
+      "sublabel": "Backlog + redelivery"
+    },
+    {
+      "id": "gke",
+      "type": "backend",
+      "label": "Regional GKE",
+      "sublabel": "Redundant pull workers"
+    },
+    {
+      "id": "identity",
+      "type": "security",
+      "label": "Workload identity",
+      "sublabel": "Ingest role"
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Transactional store",
+      "sublabel": "Incident + outbox"
+    },
+    {
+      "id": "archive",
+      "type": "cloud",
+      "label": "Cloud Storage",
+      "sublabel": "Replay archive"
+    },
+    {
+      "id": "page",
+      "type": "external",
+      "label": "Cloud Monitoring",
+      "sublabel": "Notifier → on-call"
+    }
+  ],
+  "connections": [
+    {
+      "id": "edge-1",
+      "from": "producer",
+      "to": "queue",
+      "label": "Publish",
+      "variant": "default"
+    },
+    {
+      "id": "edge-2",
+      "from": "queue",
+      "to": "gke",
+      "label": "Redeliver",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-3",
+      "from": "identity",
+      "to": "gke",
+      "label": "Authorize",
+      "variant": "security"
+    },
+    {
+      "id": "edge-4",
+      "from": "gke",
+      "to": "archive",
+      "label": "Persist",
+      "variant": "default"
+    },
+    {
+      "id": "edge-5",
+      "from": "gke",
+      "to": "store",
+      "label": "Commit",
+      "variant": "default"
+    },
+    {
+      "id": "edge-6",
+      "from": "store",
+      "to": "page",
+      "label": "Retry intent",
+      "variant": "emphasis"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Production design — not deployed · gcp-burn-rate",
+      "wraps": [
+        "producer",
+        "queue",
+        "gke",
+        "identity",
+        "store",
+        "archive",
+        "page"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Trust boundary",
+      "items": [
+        "The notifier has separate credentials from ingestion."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Stalls and restarts",
+      "items": [
+        "Watch oldest message age and incomplete windows.",
+        "Replay archived input and reconcile outstanding intents."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Objectives",
+      "items": [
+        "Evaluate 99.9% of valid buckets in two minutes. RTO: 15 min.",
+        "Lose no acknowledged buckets. Bound retention and labels."
+      ]
+    }
+  ]
+}
